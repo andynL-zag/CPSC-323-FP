@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# OSMnx download cache (re-created automatically when the script runs)
+cache/
+
+# macOS Finder files
+.DS_Store
