@@ -25,4 +25,4 @@ def preprocessing():
     X_train_scaled = scaler.transform(X_train)
     X_val_scaled = scaler.transform(X_vali)
     X_test_scaled = scaler.transform(X_test)
-    return X_train_scaled, y_train, X_val_scaled, y_vali, X_test, y_test
+    return X_train_scaled, y_train, X_val_scaled, y_vali, X_test_scaled, y_test
