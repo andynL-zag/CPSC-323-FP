@@ -5,6 +5,9 @@ import pandas as pd
 df = pd.read_csv("data/spokane_edges.csv")
 print(df)
 
+#Dropping u and v columns, don't need highway id in learning
+df = df.drop(colums=["u", "v"])
+
 #X and Y datasets: X is parameters, Y is travel time
 X = df.drop(columns=["travel_time"])
 y = df["travel_time"]
