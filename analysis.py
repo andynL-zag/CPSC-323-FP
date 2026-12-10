@@ -2,9 +2,11 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 import pandas as pd
 
-def preprocessing():
+file = "data/spokane_edges.csv"
+
+def preprocessing(file):
     #Data Preprocessing: Converting CSV to Array
-    df = pd.read_csv("data/spokane_edges.csv")
+    df = pd.read_csv(file)
 
     #Dropping u and v columns, don't need highway id in learning
     df = df.drop(colums=["u", "v"])
@@ -26,3 +28,7 @@ def preprocessing():
     X_val_scaled = scaler.transform(X_vali)
     X_test_scaled = scaler.transform(X_test)
     return X_train_scaled, y_train, X_val_scaled, y_vali, X_test_scaled, y_test
+
+def learning(file):
+    X_train_scaled, y_train, X_val_scaled, y_vali, X_test_scaled, y_test = preprocessing(file)
+    
