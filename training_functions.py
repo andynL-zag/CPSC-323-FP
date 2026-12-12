@@ -25,11 +25,9 @@ def view_road(u_val,v_val):
     vals = []
     for u,v in zip(u_val, v_val):
         vals.append((u,v))
-    for i in range(10):
-        
-    print(vals[0])
+    target_vals = random.sample(vals, k=5)
     for u,v in G.edges():
-        if (u,v) in vals:
+        if (u,v) in target_vals:
             edge_colors.append("red")
             line_width.append(5)
         else:
