@@ -38,6 +38,8 @@ Compare Linear Regression, k-NN, and Random Forest
 to predict road travel times in Spokane.
 """
 
+from training_functions import plot_data
+
 import os
 import numpy as np
 import pandas as pd
@@ -241,3 +243,7 @@ joblib.dump(
 
 print("\nResults and model saved successfully.")
 
+#Plots for analysis
+print(results_df)
+plot_data(results_df)
+print(best_model)
