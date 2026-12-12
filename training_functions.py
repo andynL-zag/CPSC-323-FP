@@ -23,6 +23,7 @@ def view_road(u_val,v_val):
     edge_colors = []
     line_width = []
     vals = []
+    act_length = []
     for u,v in zip(u_val, v_val):
         vals.append((u,v))
     target_vals = random.sample(vals, k=5)
@@ -30,6 +31,7 @@ def view_road(u_val,v_val):
         if (u,v) in target_vals:
             edge_colors.append("red")
             line_width.append(5)
+            act_length.append(G.get_edge_data(u,v))
         else:
             edge_colors.append("lightgray")
             line_width.append(0.6)
@@ -42,3 +44,4 @@ def view_road(u_val,v_val):
     close=False
     )
     plt.show()
+    return act_length
