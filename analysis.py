@@ -38,7 +38,7 @@ Compare Linear Regression, k-NN, and Random Forest
 to predict road travel times in Spokane.
 """
 
-from training_functions import plot_data, view_road
+from training_functions import plot_data, view_road, get_GU_to_WSU
 
 import os
 import numpy as np
@@ -246,11 +246,15 @@ print("\nResults and model saved successfully.")
 #Plots for analysis
 plot_data(results_df, 'CV RMSE')
 plot_data(results_df, 'Test RMSE')
+path = get_GU_to_WSU()
+print(path)
+
+"""
 data = pd.read_csv("data/spokane_edges.csv")
 u_vals = data['u'].tolist()
 v_vals = data['v'].tolist()
 sample_roads = view_road(u_vals,v_vals)
-sample_roads = pd.DataFrame(sample_roads)
+sample_roads = pd.DataFrame()
 to_analyze = sample_roads.get("length")
 actual_length = sample_roads.get("travel_time")
 sample_predicts = pipeline.predict(to_analyze)
@@ -261,3 +265,4 @@ for i in to_analyze:
 print('Predicted Travel Time')
 for i in sample_predicts:
     print(i)
+"""
