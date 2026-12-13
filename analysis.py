@@ -246,8 +246,29 @@ print("\nResults and model saved successfully.")
 #Plots for analysis
 plot_data(results_df, 'CV RMSE')
 plot_data(results_df, 'Test RMSE')
+
+#Generate path to predict on
 path = get_GU_to_WSU()
 print(path)
 demo_path = "data/demo_edges.csv"
 demo_data = pd.read_csv(demo_path)
 print(demo_data)
+
+#Scale/Separate data
+demo_X = demo_data.drop(columns=["travel_time"])
+demo_Y = demo_data["travel_time"]
+
+#Predict
+demo_predict = pipeline.predict(demo_X)
+
+# Travel times cannot be negative.
+demo_predict = np.maximum(demo_predict, 0)
+
+#From predicted time, add values to get total time. Also compute actual total time.
+predicted_time = sum(demo_predict)
+print(predicted_time)
+print(sum(demo_Y))
+
+#Compute error
+demo_error = np.sqrt(mean_squared_error(demo_Y, demo_predict))
+print(demo_error)
