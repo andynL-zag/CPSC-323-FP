@@ -248,21 +248,6 @@ plot_data(results_df, 'CV RMSE')
 plot_data(results_df, 'Test RMSE')
 path = get_GU_to_WSU()
 print(path)
-
-"""
-data = pd.read_csv("data/spokane_edges.csv")
-u_vals = data['u'].tolist()
-v_vals = data['v'].tolist()
-sample_roads = view_road(u_vals,v_vals)
-sample_roads = pd.DataFrame()
-to_analyze = sample_roads.get("length")
-actual_length = sample_roads.get("travel_time")
-sample_predicts = pipeline.predict(to_analyze)
-rmse = np.sqrt(mean_squared_error(actual_length, sample_predicts))
-print('Actual Travel Time')
-for i in to_analyze:
-    print(i)
-print('Predicted Travel Time')
-for i in sample_predicts:
-    print(i)
-"""
+demo_path = "data/demo_edges.csv"
+demo_data = pd.read_csv(demo_path)
+print(demo_data)

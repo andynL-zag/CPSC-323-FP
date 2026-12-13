@@ -49,19 +49,27 @@ def view_road(u_val,v_val):
 def get_GU_to_WSU():
     print('getting...')
     G = os.graph_from_address("502 E Boone Ave, Spokane, WA 99258", network_type="drive", dist=1000)
+    G = os.add_edge_speeds(G)
+    G = os.add_edge_travel_times(G)
     start = os.geocode("502 E Boone Ave, Spokane, WA 99258")
     end = os.geocode("310 N Riverpoint Blvd, Spokane, WA 99202")
     start_node = os.nearest_nodes(G, X=start[1], Y=start[0])
     end_node = os.nearest_nodes(G, X=end[1], Y=end[0])
+    route = os.shortest_path(G, start_node, end_node, weight="length")
     G_proj = os.project_graph(G, to_crs="EPSG:3857")
-    fig, ax = os.plot_graph(
+    fig, ax = os.plot_graph_route(
         G_proj,
+        route=route,
         node_size=0,
-        edge_color="#ff4b4b",
+        route_color="#ff4b4b",
+        route_linewidth=2,
         edge_linewidth=1,
         show=False,
         close=False
     )
     plt.show()
-    route = os.shortest_path(G, start_node, end_node, weight="length") 
-    return route
+    edges = os.routing.route_to_gdf(G, route)
+    edges[["length", "highway", "speed_kph", "travel_time"]].to_csv(
+        "data/demo_edges.csv", index=False
+    )
+    return (route) 
