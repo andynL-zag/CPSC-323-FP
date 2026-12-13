@@ -65,7 +65,9 @@ def get_GU_to_WSU():
         route_linewidth=2,
         edge_linewidth=1,
         show=False,
-        close=False
+        close=False,
+        save=True,
+        filepath="data/GU_to_WSU.png"
     )
     plt.show()
     edges = os.routing.route_to_gdf(G, route)
