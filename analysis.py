@@ -1,58 +1,37 @@
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
-import pandas as pd
-
-def preprocessing():
-    #Data Preprocessing: Converting CSV to Array
-    df = pd.read_csv("data/spokane_edges.csv")
-
-    #Dropping u and v columns, don't need highway id in learning
-    df = df.drop(colums=["u", "v"])
-
-    #X and Y datasets: X is parameters, Y is travel time
-    X = df.drop(columns=["travel_time"])
-    y = df["travel_time"]
-
-    #Split dataset: 60/20/20; Training/Validation/Test
-    X_temp, X_test, y_temp, y_test = train_test_split(X,y,test_size=0.2, random_state=42, stratify=y)
-
-    X_train, X_vali, y_train, y_vali = train_test_split(X_temp, y_temp, train_size=.75, random_state=42, stratify=y_temp)
-
-    #Added scalers.
-    scaler = StandardScaler()
-
-    scaler.fit(X_train)
-    X_train_scaled = scaler.transform(X_train)
-    X_val_scaled = scaler.transform(X_vali)
-    X_test_scaled = scaler.transform(X_test)
-    return X_train_scaled, y_train, X_val_scaled, y_vali, X_test_scaled, y_test
-
 """
-Name: Liya Tekie, Daisy, Andyn
+Name: Liya Tekie, Daisy BM, Andyn Lam
 Date: December 6, 2026
 Course: CPSC 323 Final Project
 
-ML-Assisted Route Planning
+ML-Assisted Route Planning: FIRST VERSION of the model comparison.
 
-Compare Linear Regression, k-NN, and Random Forest
-to predict road travel times in Spokane.
+Compares Linear Regression, k-NN, and Random Forest at predicting road
+travel times in Spokane, then predicts the travel time of a demo route
+(Gonzaga University -> WSU Spokane).
+
+NOTE: this version has a data-leakage problem. Its target, travel_time,
+is computed by OSMnx as length / speed limit, and both of those are input
+features, so the models only re-learn a division. That is why R^2 is so
+high here. route_experiment.py is the final version: it predicts simulated
+travel times that depend on rush hour, traffic signals and hidden per-road
+factors, and uses the predictions as edge costs for our own A* search.
 """
 
-from training_functions import plot_data, view_road, get_GU_to_WSU
-
 import os
+
+import joblib
 import numpy as np
 import pandas as pd
-import joblib
-
-from sklearn.model_selection import train_test_split, cross_validate, KFold
-from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from sklearn.linear_model import LinearRegression
-from sklearn.neighbors import KNeighborsRegressor
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.model_selection import KFold, cross_validate, train_test_split
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+from training_functions import get_GU_to_WSU, plot_data
 
 
 # 1. Load the road dataset.
@@ -69,13 +48,9 @@ target = "travel_time"
 
 df = df[features + [target]].copy()
 
-# Remove missing values.
-df = df.dropna()
-
-# Make sure numeric columns contain numbers.
+# Make sure numeric columns contain numbers, then remove missing values.
 for col in ["length", "speed_kph", "travel_time"]:
     df[col] = pd.to_numeric(df[col], errors="coerce")
-
 df = df.dropna()
 
 # Keep valid road segments.
@@ -98,32 +73,20 @@ if len(df) > 5000:
 print("Rows used:", len(df))
 
 
-# 3. Split features and target.
+# 3. Split features and target. Keep 20% for final testing.
 X = df[features]
 y = df[target]
 
-# Keep 20% for final testing.
 X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=0.20,
-    random_state=42
+    X, y, test_size=0.20, random_state=42
 )
 
 
 # 4. Prepare numeric and category features.
 def make_preprocessor():
     return ColumnTransformer([
-        (
-            "numeric",
-            StandardScaler(),
-            ["length", "speed_kph"]
-        ),
-        (
-            "category",
-            OneHotEncoder(handle_unknown="ignore"),
-            ["highway"]
-        )
+        ("numeric", StandardScaler(), ["length", "speed_kph"]),
+        ("category", OneHotEncoder(handle_unknown="ignore"), ["highway"]),
     ])
 
 
@@ -132,19 +95,13 @@ models = {
     "Linear Regression": LinearRegression(),
     "k-NN": KNeighborsRegressor(n_neighbors=5),
     "Random Forest": RandomForestRegressor(
-        n_estimators=100,
-        random_state=42,
-        n_jobs=-1
-    )
+        n_estimators=100, random_state=42, n_jobs=-1
+    ),
 }
 
 
 # 6. Set up 5-fold cross-validation.
-cv = KFold(
-    n_splits=5,
-    shuffle=True,
-    random_state=42
-)
+cv = KFold(n_splits=5, shuffle=True, random_state=42)
 
 
 # 7. Train and compare the models.
@@ -154,25 +111,21 @@ best_name = None
 best_cv_rmse = float("inf")
 
 for name, model in models.items():
-
     print("\nTraining:", name)
 
     pipeline = Pipeline([
         ("preprocessor", make_preprocessor()),
-        ("model", model)
+        ("model", model),
     ])
 
     # Check performance using cross-validation.
     scores = cross_validate(
-        pipeline,
-        X_train,
-        y_train,
-        cv=cv,
+        pipeline, X_train, y_train, cv=cv,
         scoring={
             "mae": "neg_mean_absolute_error",
             "mse": "neg_mean_squared_error",
-            "r2": "r2"
-        }
+            "r2": "r2",
+        },
     )
 
     cv_mae = -scores["test_mae"].mean()
@@ -182,11 +135,8 @@ for name, model in models.items():
     # Train using the full training set.
     pipeline.fit(X_train, y_train)
 
-    # Predict travel times on the test set.
-    predictions = pipeline.predict(X_test)
-
-    # Travel times cannot be negative.
-    predictions = np.maximum(predictions, 0)
+    # Predict travel times on the test set. Travel times cannot be negative.
+    predictions = np.maximum(pipeline.predict(X_test), 0)
 
     # Calculate test errors.
     mae = mean_absolute_error(y_test, predictions)
@@ -196,7 +146,6 @@ for name, model in models.items():
     print("CV MAE:", round(cv_mae, 2))
     print("CV RMSE:", round(cv_rmse, 2))
     print("CV R2:", round(cv_r2, 4))
-
     print("Test MAE:", round(mae, 2))
     print("Test RMSE:", round(rmse, 2))
     print("Test R2:", round(r2, 4))
@@ -208,10 +157,10 @@ for name, model in models.items():
         "CV R2": cv_r2,
         "Test MAE": mae,
         "Test RMSE": rmse,
-        "Test R2": r2
+        "Test R2": r2,
     })
 
-    # Choose the model using validation results.
+    # Choose the model using cross-validation results.
     if cv_rmse < best_cv_rmse:
         best_cv_rmse = cv_rmse
         best_model = pipeline
@@ -223,52 +172,40 @@ results_df = pd.DataFrame(results)
 
 print("\nModel Comparison:")
 print(results_df.round(4).to_string(index=False))
-
 print("\nBest model:", best_name)
 print("Best CV RMSE:", round(best_cv_rmse, 2))
 
 
 # 9. Save the results and best model.
 os.makedirs("data", exist_ok=True)
-
-results_df.to_csv(
-    "data/model_comparison.csv",
-    index=False
-)
-
-joblib.dump(
-    best_model,
-    "data/best_travel_time_model.joblib"
-)
-
+results_df.to_csv("data/model_comparison.csv", index=False)
+joblib.dump(best_model, "data/best_travel_time_model.joblib")
 print("\nResults and model saved successfully.")
 
-#Plots for analysis
-plot_data(results_df, 'CV RMSE')
-plot_data(results_df, 'Test RMSE')
+# Plots for analysis.
+plot_data(results_df, "CV RMSE")
+plot_data(results_df, "Test RMSE")
 
-#Generate path to predict on
+
+# 10. Demo: predict the travel time of the Gonzaga -> WSU Spokane route.
+# (This route is chosen by shortest distance; A* is in route_experiment.py.)
 path = get_GU_to_WSU()
 print(path)
-demo_path = "data/demo_edges.csv"
-demo_data = pd.read_csv(demo_path)
+
+demo_data = pd.read_csv("data/demo_edges.csv")
+demo_data["highway"] = demo_data["highway"].astype(str)
 print(demo_data)
 
-#Scale/Separate data
-demo_X = demo_data.drop(columns=["travel_time"])
-demo_Y = demo_data["travel_time"]
+demo_X = demo_data[features]
+demo_y = demo_data["travel_time"]
 
-#Predict
-demo_predict = pipeline.predict(demo_X)
+# Predict with the BEST model. Travel times cannot be negative.
+demo_predict = np.maximum(best_model.predict(demo_X), 0)
 
-# Travel times cannot be negative.
-demo_predict = np.maximum(demo_predict, 0)
+# Total predicted vs actual time for the whole route (seconds).
+print("Predicted route time (s):", round(demo_predict.sum(), 1))
+print("Actual route time (s):", round(demo_y.sum(), 1))
 
-#From predicted time, add values to get total time. Also compute actual total time.
-predicted_time = sum(demo_predict)
-print(predicted_time)
-print(sum(demo_Y))
-
-#Compute error
-demo_error = np.sqrt(mean_squared_error(demo_Y, demo_predict))
-print(demo_error)
+# Error per road segment on the demo route.
+demo_error = np.sqrt(mean_squared_error(demo_y, demo_predict))
+print("Demo RMSE per segment (s):", round(demo_error, 2))
